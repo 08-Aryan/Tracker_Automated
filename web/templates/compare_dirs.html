@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-bar-chart"></i> Directory Comparison</h2>
+
+{% if error %}
+<div class="alert alert-warning" role="alert">
+    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+</div>
+{% endif %}
+
+<form method="get" class="mb-4">
+    <div class="row align-items-end">
+        <div class="col-auto">
+            <strong>Select directories to compare:</strong>
+        </div>
+        <div class="col-auto">
+            {% for d in dirs %}
+                <label class="me-2">
+                    <input type="checkbox" name="dirs" value="{{ d }}"
+                        {% if d in selected_dirs %}checked{% endif %}> {{ d }}
+                </label>
+            {% endfor %}
+        </div>
+        <div class="col-auto">
+            <label>From: <input type="date" name="start_date" value="{{ start_date }}"></label>
+            <label>To: <input type="date" name="end_date" value="{{ end_date }}"></label>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-graph-up"></i> Compare</button>
+        </div>
+    </div>
+</form>
+
+<div class="chart-container">
+    <h5><i class="bi bi-bar-chart"></i> File Activity Comparison</h5>
+    <canvas id="comparisonChart" width="900" height="400"></canvas>
+    <button onclick="exportChart('comparisonChart')" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-download"></i> Export as PNG</button>
+</div>
+
+<script>
+function exportChart(chartId) {
+    const chart = Chart.getChart(chartId);
+    const link = document.createElement('a');
+    link.download = `${chartId}-${new Date().toISOString().slice(0,10)}.png`;
+    link.href = chart.toBase64Image('image/png', 1);
+    link.click();
+}
+const ctx = document.getElementById('comparisonChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ date_labels|tojson }},
+        datasets: {{ datasets|tojson }}
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: true, position: 'top' } },
+        scales: { y: { beginAtZero: true } }
+    }
+});
+</script>
+<div class="mt-4">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">
+        <i class="bi bi-arrow-left-circle"></i> Back to Home
+    </a>
+</div>
+{% endblock %}

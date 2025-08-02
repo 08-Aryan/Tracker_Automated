@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-cpu"></i> System Resource Trends</h2>
+
+<form method="get" class="mb-3">
+    <div class="row align-items-end">
+        <div class="col-auto">
+            <label>Start:
+                <input type="date" name="start_date" value="{{ start_date }}" class="form-control">
+            </label>
+        </div>
+        <div class="col-auto">
+            <label>End:
+                <input type="date" name="end_date" value="{{ end_date }}" class="form-control">
+            </label>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-filter"></i> Apply</button>
+        </div>
+    </div>
+</form>
+
+{% if error %}
+<div class="alert alert-warning" role="alert">
+    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+</div>
+{% endif %}
+
+<div class="chart-container">
+    <h5><i class="bi bi-calendar-week"></i> Weekly Averages (Last 4 Weeks)</h5>
+    <canvas id="systemLineChart" width="900" height="300"></canvas>
+    <button onclick="exportChart('systemLineChart')" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-download"></i> Export as PNG</button>
+</div>
+<div class="chart-container">
+    <h5><i class="bi bi-calendar-day"></i> Daily Averages</h5>
+    <canvas id="systemDayChart" width="900" height="300"></canvas>
+    <button onclick="exportChart('systemDayChart')" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-download"></i> Export as PNG</button>
+</div>
+
+<script>
+function exportChart(chartId) {
+    const chart = Chart.getChart(chartId);
+    const link = document.createElement('a');
+    link.download = `${chartId}-${new Date().toISOString().slice(0,10)}.png`;
+    link.href = chart.toBase64Image('image/png', 1);
+    link.click();
+}
+new Chart(document.getElementById('systemLineChart'), {
+    type: 'line',
+    data: {
+        labels: {{ week_labels|tojson }},
+        datasets: [
+            { label: 'CPU %', data: {{ week_cpu_avg|tojson }}, borderColor: 'rgba(255,99,132,1)', fill: false },
+            { label: 'RAM %', data: {{ week_ram_avg|tojson }}, borderColor: 'rgba(54,162,235,1)', fill: false },
+            { label: 'Disk %', data: {{ week_disk_avg|tojson }}, borderColor: 'rgba(255,206,86,1)', fill: false },
+            { label: 'Battery %', data: {{ week_battery_avg|tojson }}, borderColor: 'rgba(75,192,192,1)', fill: false }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: true, position: 'top' } },
+        scales: { y: { beginAtZero: true, max: 100 } }
+    }
+});
+new Chart(document.getElementById('systemDayChart'), {
+    type: 'line',
+    data: {
+        labels: {{ daily_labels|tojson }},
+        datasets: [
+            { label: 'CPU %', data: {{ daily_cpu_avg|tojson }}, borderColor: 'rgba(255,99,132,0.7)', fill: false },
+            { label: 'RAM %', data: {{ daily_ram_avg|tojson }}, borderColor: 'rgba(54,162,235,0.7)', fill: false },
+            { label: 'Disk %', data: {{ daily_disk_avg|tojson }}, borderColor: 'rgba(255,206,86,0.7)', fill: false },
+            { label: 'Battery %', data: {{ daily_battery_avg|tojson }}, borderColor: 'rgba(75,192,192,0.7)', fill: false }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: true, position: 'top' } },
+        scales: { y: { beginAtZero: true, max: 100 } }
+    }
+});
+</script>
+
+<h5 class="mt-4"><i class="bi bi-table"></i> Weekly Summary Table</h5>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Week</th>
+            <th>CPU %</th>
+            <th>RAM %</th>
+            <th>Disk %</th>
+            <th>Battery %</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for l, cpu, ram, disk, bat in week_labels|zip(week_cpu_avg, week_ram_avg, week_disk_avg, week_battery_avg) %}
+        <tr>
+            <td>{{ l }}</td>
+            <td>{{ cpu }}</td>
+            <td>{{ ram }}</td>
+            <td>{{ disk }}</td>
+            <td>{{ bat }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h5 class="mt-4"><i class="bi bi-download"></i> Download System Logs</h5>
+<ul>
+  {% for fname in log_files %}
+    <li><a href="{{ url_for('download_system_log', filename=fname) }}"><i class="bi bi-file-earmark-arrow-down"></i> {{ fname }}</a></li>
+  {% endfor %}
+</ul>
+<div class="mt-4">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">
+        <i class="bi bi-arrow-left-circle"></i> Back to Home
+    </a>
+</div>
+{% endblock %}

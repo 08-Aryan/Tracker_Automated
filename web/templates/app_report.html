@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-bar-chart-line"></i> App Usage Report</h2>
+
+<form method="get" class="mb-3 row g-2 align-items-end">
+    <div class="col-auto">
+        <label>Start: <input type="date" name="start_date" value="{{ start_date }}" class="form-control"></label>
+    </div>
+    <div class="col-auto">
+        <label>End: <input type="date" name="end_date" value="{{ end_date }}" class="form-control"></label>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-filter"></i> Apply</button>
+    </div>
+</form>
+
+{% if error %}
+<div class="alert alert-warning mt-2"><i class="bi bi-exclamation-triangle"></i> {{ error }}</div>
+{% endif %}
+
+{% if not labels %}
+<div class="alert alert-info mt-4"><i class="bi bi-info-circle"></i> No app usage data found for the selected period.</div>
+{% else %}
+<div class="chart-container mb-4">
+    <h5><i class="bi bi-pie-chart"></i> Total App Usage (Hours, Pie)</h5>
+    <canvas id="appPieChart" width="400" height="200"></canvas>
+    <button onclick="exportChart('appPieChart')" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-download"></i> Export as PNG</button>
+</div>
+{% if most_used %}
+<p><b><i class="bi bi-trophy"></i> Most Used App:</b> {{ most_used }}</p>
+{% endif %}
+
+<div class="chart-container">
+    <h5><i class="bi bi-activity"></i> App Usage (Daily, Multi-Line)</h5>
+    <canvas id="appDailyChart" width="800" height="300"></canvas>
+    <button onclick="exportChart('appDailyChart')" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-download"></i> Export as PNG</button>
+</div>
+
+<div class="chart-container">
+    <h5><i class="bi bi-calendar-week"></i> App Usage (Weekly, Bar)</h5>
+    <canvas id="appWeekBarChart" width="600" height="250"></canvas>
+    <button onclick="exportChart('appWeekBarChart')" class="btn btn-outline-secondary btn-sm mt-2"><i class="bi bi-download"></i> Export as PNG</button>
+</div>
+{% endif %}
+
+<script>
+function exportChart(chartId) {
+    const chart = Chart.getChart(chartId);
+    const link = document.createElement('a');
+    link.download = `${chartId}-${new Date().toISOString().slice(0,10)}.png`;
+    link.href = chart.toBase64Image('image/png', 1);
+    link.click();
+}
+if ({{ labels|length }} > 0) {
+    new Chart(document.getElementById('appPieChart'), {
+        type: 'pie',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ data|tojson }},
+                backgroundColor: [
+                    'rgba(255,99,132,0.7)', 'rgba(54,162,235,0.7)',
+                    'rgba(255,206,86,0.7)', 'rgba(75,192,192,0.7)',
+                    'rgba(153,102,255,0.7)', 'rgba(255,159,64,0.7)'
+                ]
+            }]
+        }
+    });
+    new Chart(document.getElementById('appDailyChart'), {
+        type: 'line',
+        data: {
+            labels: {{ day_labels|tojson }},
+            datasets: {{ datasets|tojson }}
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: true, position: 'top' } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+    new Chart(document.getElementById('appWeekBarChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ week_labels|tojson }},
+            datasets: [{
+                label: 'Total Usage (hrs)',
+                data: {{ week_data|tojson }},
+                backgroundColor: 'rgba(255, 159, 64, 0.7)'
+            }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+<div class="mt-4">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">
+        <i class="bi bi-arrow-left-circle"></i> Back to Home
+    </a>
+</div>
+{% endblock %}

@@ -96,3 +96,5 @@ project_root/
 - **web/app.py**: Runs the Flask web dashboard for data visualization.
 - **config/settings.yaml**: Stores configuration for trackers, email, and scheduling.
 
+
+# Note: Run scripts as modules
